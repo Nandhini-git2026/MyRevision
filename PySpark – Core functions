@@ -1,0 +1,131 @@
+
+7-Dec-2026
+---------------
+
+from pyspark.sql.functions import col
+
+df = spark.read.csv("/volume/path/stud.csv",header=True,inferschema=True)
+
+df.select(col("name"),col("std")).show()
+
+df.filter(col("marks")>80).show()
+
+df.where(col("marks")>80).show()
+
+df.withColumn("Updated_marks",col("marks")+5)
+
+df.withColumnRenamed("Updated_marks","New_Marks").drop("Avg_marks")
+
+df.select(col("Name").alias("Student Name"))
+
+df.withColumn("New_Marks",col("New_Marks").cast("int"))
+
+
+
+----------------------------------------------------------------------------------
+8-Dec-2026
+----------
+
+when(), otherwise(), lit(), expr()
+----------------------------------
+
+df.withColumn("Grade",when(col("New_Marks") >= 90,"A")
+		     .when((col("New_Marks") >=75) & (col("New_Marks") <90) ,"B")
+		     .otherwise("C")
+	     )	
+
+# lit() creates a literal column
+--------------------------------
+
+from pyspark.sql.functions import lit
+
+df.withColumn("Section",lit("A"))
+
+# expr() accepts a SQL expression string
+----------------------------------------
+
+expr --> used for complex sql operations
+
+from pyspark.sql.functions import expr
+
+df.withColumn("Net amount",expr( "total_amount - discount"))
+
+string functions
+------------------
+
+from pyspark.sql import functions as F
+
+df.select(
+    F.upper("name").alias("NAME"),
+    F.trim("city").alias("city_clean"),
+    F.concat_ws(" ", "first_name", "last_name").alias("full_name"),
+    F.regexp_replace("phone", "[^0-9]", "").alias("digits")
+)
+		
+
+
+
+Regex	Meaning	EMP101 result
+([0-9]+)	Extract all digits		101
+([^0-9]+)	Extract consecutive non-digits	EMP
+([^0-9])	Extract first non-digit		E
+([A-Z]+)	Extract uppercase letters	EMP		
+
+Date and time functions
+-----------------------
+
+
+df = (df
+.withColumn("order_date", F.to_date("order_date", "yyyy-MM-dd"))
+.withColumn("order_ts", F.to_timestamp("order_ts", "yyyy-MM-dd HH:mm:ss"))
+.withColumn("order_year", F.year("order_date"))
+.withColumn("days_old", F.datediff(F.current_date(), F.col("order_date")))
+.withColumn("next_week", F.date_add("order_date", 7)))
+
+Null Handling
+-------------
+
+df.na.drop(how="all", subset=["eid", "ename"])
+df.na.fill(0,subset=["age"])
+
+df.filter(F.col("email").isNull())
+df.filter(F.col("email").isNotNull())
+# coalesce: first non-null expression
+df = df.withColumn(
+"contact", F.coalesce("mobile", "email", F.lit("Not available"))
+)
+
+Aggregations and Grouping
+-------------------------
+
+sum, count, avg, min, max
+-------------------------
+
+df.agg(
+F.count("*").alias("row_count"),
+F.count("customer_id").alias("non_null_customer_ids"),
+F.sum("amount").alias("total_amount"),
+F.avg("amount").alias("avg_amount"),
+F.min("amount").alias("min_amount"),
+F.max("amount").alias("max_amount")
+).show()
+
+groupBy(), agg(), pivot(),unpivot()
+-----------------------------------
+
+
+Pivot: Converts rows into columns
+-----------------------------------
+
+df.groupBy("Name").pivot("Subject").sum("Marks").show()
+
+Unpivot: Converts columns into rows
+-----------------------------------
+unpivot_df = df.unpivot(
+    ids=["Name"],
+    values=["Maths", "Science"],
+    variableColumnName="Subject",
+    valueColumnName="Marks"
+)
+
+unpivot_df.show()
