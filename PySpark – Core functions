@@ -175,12 +175,68 @@ lead_df = df.withColumn("After_Salary",F.lead("Salary",1).over(w))
 first_df = df.withColumn("First_Salary",F.first("Salary").over(w))
 last_df = df.withColumn("Last_Salary",F.last("Salary").over(w))
 
-For running total ?? ( to be fixed)
------------------
+------------------------------------------------------------------------------------
+
+10-Dec-2026
+-----------
+
+If you want to calculate the running total of salary for each person, month-wise:
+------------------------------------------------------------------------------------
 
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
-w=Window.partitionBy("Department").orderBy(F.col("Salary").asc())
+w = Window.partitionBy("person").orderBy("month").rowsBetween(
+    Window.unboundedPreceding,
+    Window.currentRow
+)
 
-lag_df = df.withColumn("Running_Total",F.sum("Salary").over(w))
+df.withColumn(
+    "Running_Total",
+    F.sum("salary").over(w)
+).show()
+
+
+data = [(1, ["red", "blue"]), (2, []), (3, None)]
+columns = ["id", "colors"]
+
+items = spark.createDataFrame(data,columns)
+
+items.select("id", F.explode("colors").alias("color")).show()
+
+items.select("id", F.explode_outer("colors").alias("color")).show()
+
+# For a map, explode returns key and value columns
+
+df.select("id", F.explode("attributes").alias("key", "value"))
+
+union(), unionByName(), distinct(), dropDuplicates()
+----------------------------------------------------
+
+combined_df = cust_df.union(order_df)
+
+combined_df = cust_df.unionByName(order_df,allowMissingColumns=True)
+
+combined_df = df.distinct()
+
+combined_df = df.dropDuplicates(["cust_id"])
+
+UDF and Pandas UDF
+------------------
+
+from pyspark.sql.functions import udf, col
+from pyspark.sql.types import StringType
+
+def label(name):
+
+	if name is not None:
+		return name.upper()
+	else:
+		return None
+
+
+label_df = udf(label,StringType())
+
+label_df = df.withColumn("Upper", label_df(col("name")))
+
+label_df.show()
