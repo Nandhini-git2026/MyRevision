@@ -240,3 +240,52 @@ label_df = udf(label,StringType())
 label_df = df.withColumn("Upper", label_df(col("name")))
 
 label_df.show()
+
+------------------------------------------------------------------------
+
+15-Dec-2026
+------------
+
+JSON Functions
+--------------
+1.from_json-
+
+from pyspark.sql import functions as F
+
+data =[
+(1,'{"name":"Sam","age":25,"city":"coimbatore"}'),
+(2,'{"name":"Harry","age":35,"city":"chennai"}')
+]
+
+df = spark.createDataFrame(data,["id","payload"])
+
+df.show()
+
+
+schema = "name STRING,age INT,city STRING"
+
+parsed_data = df.withColumn("Parsed_Struct",F.from_json("payload",schema))
+
+parsed_data.select("id",F.col("Parsed_Struct.name").alias("name"),
+				   F.col("Parsed_Struct.age").alias("age"),
+				   F.col("Parsed_Struct.city").alias("city")).show()
+2. get_json_object - 
+
+data = [
+    (1, '{"name":"John","age":25,"address":{"city":"Chennai","state":"Tamil Nadu"}}'),
+    (2, '{"name":"David","age":30,"address":{"city":"Bangalore","state":"Karnataka"}}')
+]
+
+df = spark.createDataFrame(data, ["id", "payload"])
+
+parsed_df = df.withColumn("City",F.get_json_object("payload","$.address.city"))
+
+3. to_json -
+
+# Convert a struct/array/map column to JSON text
+df = df.withColumn("payload_json", F.to_json("payload_struct"))
+
+4. struct -
+
+# Build a struct from columns
+df = df.withColumn("person", F.struct("name", "age"))
