@@ -1,0 +1,24 @@
+18-Dec-2026
+------------
+
+Delta Lake architecture
+-----------------------
+
+1.reading a delta file
+
+df = spark.read.format("delta").load("/..filepath")
+
+2.writing as delta file
+
+df.write.format("delta").mode("overwrite").save("data/filepath")
+
+3.creating delta table
+
+create table emp(
+empid int,
+empname string,
+deptname string
+)
+
+using delta
+LOCATION '/data/filepath';
