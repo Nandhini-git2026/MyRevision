@@ -22,3 +22,69 @@ deptname string
 
 using delta
 LOCATION '/data/filepath';
+
+------------------------------------------------------------------------------------------
+
+21-Dec-2026
+-----------
+
+Parquet vs Delta
+-----------------
+
+Parquet - Columnar storage format, doesn't have transaction log .It doesn't support ACID property, time travel, schema enforcement and batch/streaming 
+
+Delta - Table format built on top of parquet, has transaction log. It supports ACID property, time travel, schema enforcement and batch/streaming 
+
+Transaction log (_delta_log)
+-----------------------------
+
+Transaction log records every transaction performed over delta table. Delta Lake typically creates a checkpoint after every 10 commits by default.Without checkpoints, Spark would need to replay all transaction log entries to reconstruct the latest table state.
+
+
+ACID transactions
+-----------------
+
+A- Atomicity - Either the transaction is fully committed or rollbacked
+
+C - Consistency - If a column is applied with not null constraint, throughtout its life cycle it can't accept null values
+
+I- Isolation - Concurrent transactions don't cause inconsistent results.
+
+D- Durability - If the transaction is performed even after the session is closed it persists
+
+
+MERGE INTO
+----------
+
+MERGE INTO destination_tbl AS d
+USING source_tbl AS s
+ON d.id = s.id
+
+WHEN MATCHED THEN
+    UPDATE SET d.status = 'success'
+
+WHEN NOT MATCHED THEN
+    INSERT (id, status)
+    VALUES (s.id, s.status);
+
+INSERT, UPDATE and DELETE
+----------------------------
+
+-- Insert rows
+
+INSERT INTO employees (id, name, salary)
+VALUES (101, 'Asha', 50000);
+
+-- Update matching rows
+
+UPDATE employees
+SET salary = salary * 1.10
+WHERE department = 'Sales';
+
+-- Delete matching rows
+
+DELETE FROM employees
+WHERE status = 'INACTIVE';
+
+
+
