@@ -86,5 +86,47 @@ WHERE department = 'Sales';
 DELETE FROM employees
 WHERE status = 'INACTIVE';
 
+------------------------------------------------------------------------------------------
 
+22-Dec-2026
+-----------
+
+Schema Enforcement
+-------------------
+
+enforcement rejects incompatible changes
+
+df.write.format("delta").mode("overwrite").save("/fileloc/filename")
+
+Schema evolution
+-----------------
+
+df.write.format("delta").mode("overwrite").option("mergeSchema","True").save("/fileloc/filename")
+
+Time Travel
+------------
+
+df=spark.sql("select * from tbl_name VERSION as of 12")
+
+df=spark.sql("""select * from tbl_name timestamp as of '2026-12-12 12:12:12' """)
+
+df=spark.read.format("delta").option("versionAsOf",12).load("/fileloc/filename")
+
+df=spark.read.format("delta").option("timestampAsOf","2026-12-12 12:12:12").load("/fileloc/filename")
+
+RESTORE
+-------
+
+%sql --> magic commands
+
+restore table table_name to VERSION as of 12;
+
+restore table table_name to timestamp as of '2026-12-12 12:12:12';
+
+OPTIMIZE
+--------
+
+OPTIMIZE in Delta Lake is a file compaction process. It combines multiple small Parquet files into fewer, larger files to improve query performance.
+
+OPTIMIZE sales;
 
