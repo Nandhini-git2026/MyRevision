@@ -130,3 +130,45 @@ OPTIMIZE in Delta Lake is a file compaction process. It combines multiple small 
 
 OPTIMIZE sales;
 
+------------------------------------------------------------------------------------------
+
+23-Dec-2026
+-----------
+
+Vacuum
+------
+
+In Delta Lake, VACUUM is a purging process that physically deletes obsolete data files that are no longer referenced by the Delta transaction log.
+
+vacuum table_name;
+
+vacuum table_name retain 168 hours;
+
+zorder
+-------
+
+zorder is optimization technique, which will co locate related data in same file. This improves data skipping and query performance
+
+optimize table_name
+zorder by (customerid,deptname);
+
+Liquid clustering
+-------------------
+
+Liquid Clustering is an advanced data-layout optimization technique in Delta Lake that allows clustering columns to be changed as query patterns and data statistics evolve, providing more flexibility than traditional Z-ORDER
+
+
+CREATE TABLE employee (
+    customerid INT,
+    deptname STRING,
+    salary INT
+)
+USING DELTA
+CLUSTER BY (customerid);
+
+later clusterin columns can be changed
+
+ALTER TABLE employee
+CLUSTER BY (deptname, salary);
+
+
