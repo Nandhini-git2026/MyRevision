@@ -1,0 +1,186 @@
+18-Dec-2026
+------------
+
+Delta Lake architecture
+-----------------------
+
+1.reading a delta file
+
+df = spark.read.format("delta").load("/..filepath")
+
+2.writing as delta file
+
+df.write.format("delta").mode("overwrite").save("data/filepath")
+
+3.creating delta table
+
+create table emp(
+empid int,
+empname string,
+deptname string
+)
+
+using delta
+LOCATION '/data/filepath';
+
+------------------------------------------------------------------------------------------
+
+21-Dec-2026
+-----------
+
+Parquet vs Delta
+-----------------
+
+Parquet - Columnar storage format, doesn't have transaction log .It doesn't support ACID property, time travel, schema enforcement and batch/streaming 
+
+Delta - Table format built on top of parquet, has transaction log. It supports ACID property, time travel, schema enforcement and batch/streaming 
+
+Transaction log (_delta_log)
+-----------------------------
+
+Transaction log records every transaction performed over delta table. Delta Lake typically creates a checkpoint after every 10 commits by default.Without checkpoints, Spark would need to replay all transaction log entries to reconstruct the latest table state.
+
+
+ACID transactions
+-----------------
+
+A- Atomicity - Either the transaction is fully committed or rollbacked
+
+C - Consistency - If a column is applied with not null constraint, throughtout its life cycle it can't accept null values
+
+I- Isolation - Concurrent transactions don't cause inconsistent results.
+
+D- Durability - If the transaction is performed even after the session is closed it persists
+
+
+MERGE INTO
+----------
+
+MERGE INTO destination_tbl AS d
+USING source_tbl AS s
+ON d.id = s.id
+
+WHEN MATCHED THEN
+    UPDATE SET d.status = 'success'
+
+WHEN NOT MATCHED THEN
+    INSERT (id, status)
+    VALUES (s.id, s.status);
+
+INSERT, UPDATE and DELETE
+----------------------------
+
+-- Insert rows
+
+INSERT INTO employees (id, name, salary)
+VALUES (101, 'Asha', 50000);
+
+-- Update matching rows
+
+UPDATE employees
+SET salary = salary * 1.10
+WHERE department = 'Sales';
+
+-- Delete matching rows
+
+DELETE FROM employees
+WHERE status = 'INACTIVE';
+
+------------------------------------------------------------------------------------------
+
+22-Dec-2026
+-----------
+
+Schema Enforcement
+-------------------
+
+enforcement rejects incompatible changes
+
+df.write.format("delta").mode("overwrite").save("/fileloc/filename")
+
+Schema evolution
+-----------------
+
+df.write.format("delta").mode("overwrite").option("mergeSchema","True").save("/fileloc/filename")
+
+Time Travel
+------------
+
+df=spark.sql("select * from tbl_name VERSION as of 12")
+
+df=spark.sql("""select * from tbl_name timestamp as of '2026-12-12 12:12:12' """)
+
+df=spark.read.format("delta").option("versionAsOf",12).load("/fileloc/filename")
+
+df=spark.read.format("delta").option("timestampAsOf","2026-12-12 12:12:12").load("/fileloc/filename")
+
+RESTORE
+-------
+
+%sql --> magic commands
+
+restore table table_name to VERSION as of 12;
+
+restore table table_name to timestamp as of '2026-12-12 12:12:12';
+
+OPTIMIZE
+--------
+
+OPTIMIZE in Delta Lake is a file compaction process. It combines multiple small Parquet files into fewer, larger files to improve query performance.
+
+OPTIMIZE sales;
+
+------------------------------------------------------------------------------------------
+
+23-Dec-2026
+-----------
+
+Vacuum
+------
+
+In Delta Lake, VACUUM is a purging process that physically deletes obsolete data files that are no longer referenced by the Delta transaction log.
+
+vacuum table_name;
+
+vacuum table_name retain 168 hours;
+
+zorder
+-------
+
+zorder is optimization technique, which will co locate related data in same file. This improves data skipping and query performance
+
+optimize table_name
+zorder by (customerid,deptname);
+
+Liquid clustering
+-------------------
+
+Liquid Clustering is an advanced data-layout optimization technique in Delta Lake that allows clustering columns to be changed as query patterns and data statistics evolve, providing more flexibility than traditional Z-ORDER
+
+
+CREATE TABLE employee (
+    customerid INT,
+    deptname STRING,
+    salary INT
+)
+USING DELTA
+CLUSTER BY (customerid);
+
+later clusterin columns can be changed
+
+ALTER TABLE employee
+CLUSTER BY (deptname, salary);
+
+------------------------------------------------------------------------------------------
+29-Dec-2026
+-----------
+
+Change Data Feed (CDF)
+----------------------
+
+Delta Lake Change Data Feed captures INSERT, UPDATE and DELETE operations and allows downstream systems to process only incremental changes rather than performing a full table scan for every execution
+
+alter table tbl_name
+set TBLPROPERTIES (delta.enableChangeDataFeed=true)
+
+
