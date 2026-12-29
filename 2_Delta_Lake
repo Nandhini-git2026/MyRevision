@@ -171,4 +171,16 @@ later clusterin columns can be changed
 ALTER TABLE employee
 CLUSTER BY (deptname, salary);
 
+------------------------------------------------------------------------------------------
+29-Dec-2026
+-----------
+
+Change Data Feed (CDF)
+----------------------
+
+Delta Lake Change Data Feed captures INSERT, UPDATE and DELETE operations and allows downstream systems to process only incremental changes rather than performing a full table scan for every execution
+
+alter table tbl_name
+set TBLPROPERTIES (delta.enableChangeDataFeed=true)
+
 
